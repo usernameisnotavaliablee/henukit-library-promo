@@ -3,18 +3,23 @@
 ## 直接看
 浏览器打开 `index.html`，点一下带音乐播放。空格暂停，←/→ 跳 2 秒。
 - `index.html?portrait=1`：竖版
+- `index.html?pace=30s`：30.4 秒短视频紧凑版（保留原版分镜与重击呼吸，消除开头/演示/结尾拖沓）
+- `index.html?noqr=1`：抖音防限流无码版（结尾二维码替换为书脊线稿与主页简介/私信引导）
 - `index.html?features=0`：拆掉「对了，HENU Kit 里还有」那段（换成「资料最多的几门课」，时长不变）
 - `index.html?t=30`：停在第 30 秒
 
 ## 渲染
 ```bash
 pip install -r requirements.txt && playwright install chromium     # 还要有 ffmpeg（带 libx264）
-python render.py                          # 横版完整版 → ../output/henukit_library_promo.mp4
+python render.py                          # 横版完整版（57.9s） → ../output/henukit_library_promo.mp4
 python render.py --features off           # 横版仅资料库
-python render.py --portrait               # 竖版
-python render.py --portrait --features off
+python render.py --portrait               # 竖版 57.9s
+python render.py --portrait --pace 30s    # 竖版 30.4s 紧凑带码版（朋友圈 / QQ空间 / 视频号）
+python render.py --portrait --pace 30s --no-qr  # 竖版 30.4s 抖音无码防限流版
+python render.py --pace 30s               # 横版 30.4s 紧凑带码版（B站 / QQ群）
 python render.py --stills 10,30,50        # 只出几张静帧看效果
 ```
+- 已修复逐帧文字抖动：关闭全场景 1.2% 微缩放引发的亚像素重采样抖动，并统一 `translate3d` 合成层避免 `reveal`/`rise` 结束切回 `none` 时的 1px 跳字。
 - 逐帧缓存放在 `../work/frames_*`。改了画面以后，先删掉对应目录再渲。
 - 编码参数是 CRF 20、最高 5Mbps，每条大约 7MB。
 - 包里没有中文字体，页面只写字体名（苹方 / 微软雅黑 / 思源黑体…），渲染时用本机装的。

@@ -8,7 +8,29 @@ const Q_ = new URLSearchParams(location.search);
 const OFFLINE = Q_.has('offline');
 if (Q_.has('features')) C.features = Q_.get('features') !== '0' && Q_.get('features') !== 'off';
 if (Q_.has('portrait')) C.portrait = Q_.get('portrait') !== '0';
+if (Q_.has('pace')) C.pace = Q_.get('pace');
+if (Q_.has('noqr')) C.noQr = Q_.get('noqr') !== '0' && Q_.get('noqr') !== 'off';
 if (OFFLINE) document.body.classList.add('offline');
+
+const NO_QR = !!C.noQr;
+if (NO_QR && C.noQrCopy) {
+  C.url = C.noQrCopy.url;
+  C.github = C.noQrCopy.github;
+  C.copy.steps[0] = C.noQrCopy.step0;
+  C.copy.scan = C.noQrCopy.scan;
+}
+const PACE_30 = C.pace === '30s' && C.pace30s && Array.isArray(C.pace30s.segments);
+const OUT_DUR = PACE_30 ? C.pace30s.duration : C.duration;
+function mapPaceTime(t) {
+  if (!PACE_30) return t;
+  const segs = C.pace30s.segments;
+  if (t <= 0) return segs[0][1];
+  for (let i = 0; i < segs.length - 1; i++) {
+    const [n0, o0] = segs[i], [n1, o1] = segs[i + 1];
+    if (t <= n1) return o0 + (o1 - o0) * ((t - n0) / (n1 - n0));
+  }
+  return segs[segs.length - 1][1];
+}
 
 const V = !!C.portrait, W = V ? 1080 : 1920, H = V ? 1920 : 1080;
 const pv = (a, b) => V ? b : a;                                   // pv(横版值, 竖版值)
@@ -52,14 +74,17 @@ function line(parent, html, cl, pos) {
 function reveal(w, t, ts, dur = .7) {
   const p = eOut(prog(t, ts, ts + dur));
   w.style.visibility = t >= ts ? 'visible' : 'hidden';
-  w._s.style.transform = p >= 1 ? 'none' : `translateY(${(1 - p) * 105}%)`;
+  // 始终保持 translate3d 合成层，避免动画结束切回 none 引发文字 1px 跳动
+  const pct = p >= 1 ? 0 : Number(((1 - p) * 105).toFixed(3));
+  w._s.style.transform = `translate3d(0, ${pct}%, 0)`;
   return p;
 }
 // 新内容：上移 + 淡入（官网规范：14px / 450ms）
 function rise(e, t, ts, dur = .45, dy = 14) {
   const p = eOut(prog(t, ts, ts + dur));
   e.style.opacity = t >= ts ? p : 0;
-  e.style.transform = p >= 1 ? 'none' : `translateY(${(1 - p) * dy}px)`;
+  const y = p >= 1 ? 0 : Number(((1 - p) * dy).toFixed(2));
+  e.style.transform = `translate3d(0, ${Math.abs(y) < 0.05 ? 0 : y}px, 0)`;
   return p;
 }
 function fade(e, t, ts, dur = .4) { const p = eOut(prog(t, ts, ts + dur)); e.style.opacity = p; return p; }
@@ -162,7 +187,7 @@ const eyebrow = (r, html, pos, fs) => abs('idx', r, html, Object.assign({ fontSi
     // 满 6 条以后，每来一条往上滚一行
     let sc = 0;
     at.forEach((a, i) => { if (i >= VIS) sc += eOut(prog(t, a, a + .35)) * RH; });
-    list.style.transform = `translateY(${-sc}px)`;
+    list.style.transform = `translate3d(0, ${(-sc).toFixed(2)}px, 0)`;
     txt(cnt, `${n} 条新消息`);
     // 「有人正在输入」：每拍换一下
     const dots = 1 + Math.floor(t / (S16 * 4)) % 3;
@@ -171,7 +196,7 @@ const eyebrow = (r, html, pos, fs) => abs('idx', r, html, Object.assign({ fontSi
     // 第 2 小节：卡片往旁边让一点、变淡，时钟退场，大字进来
     const k = eIO(prog(t, Q(2) - .05, Q(2) + .55));
     card.style.opacity = 1 - .55 * k;
-    card.style.transform = `translateX(${-pv(40, 0) * k}px)`;
+    card.style.transform = `translate3d(${(-pv(40, 0) * k).toFixed(2)}px, 0, 0)`;
     for (const e of [ckEye, clock, clockSub]) e.style.opacity = V ? 1 - k * .6 : 1 - k;
     reveal(cap, t, Q(2, 0), .8);
     grow(capRule, t, Q(2, 3), .5);
@@ -457,7 +482,7 @@ const TYPES = [
   const stepOn = [Q(9, 0), Q(9, 12), Q(10, 8), Q(11, 0), 1e9];
   const foot = abs('body', r, C.copy.howFoot, V ? { left: lx, top: wy + wh + 34, fontSize: 34, color: 'var(--ink)' } : { left: lx, top: stepTop + 4 * sgap + 30, fontSize: 32, color: 'var(--ink)' });
   const footRule = abs('rule', r, '', V ? { left: lx, top: wy + wh + 92, width: 80 } : { left: lx, top: stepTop + 4 * sgap + 18, width: 80 });
-  const URL_ = 'henukit.cn/library', Q1 = '高等数学';
+  const URL_ = NO_QR && C.noQrCopy ? C.noQrCopy.browserUrl : 'henukit.cn/library', Q1 = '高等数学';
   s.update = t => {
     rise(eye, t, Q(9, 0), .45);
     hs.forEach((h, i) => reveal(h, t, Q(9, 0) + i * .12, .7));
@@ -631,17 +656,27 @@ if (C.features) {
   const hy = ty + 44 + hs.length * hfs * 1.12;
   const e2 = abs('h2', r, T('endHead').replace('<br>', ''), { left: lx, top: hy + 24, fontSize: pv(46, 48), color: 'var(--muted)' });
   const uy = hy + pv(110, 120);
-  const ufs = pv(104, 78);
+  const ufs = NO_QR ? pv(80, 56) : pv(104, 78);
   const arrow = abs('num', r, '→', { left: lx, top: uy, fontSize: ufs, color: 'var(--orange)' });
   const url = abs('num', r, C.url, { left: lx + ufs * 1.2, top: uy, fontSize: ufs });
   const urule = abs('hair', r, '', { left: lx, top: uy + ufs * 1.08, width: pv(1000, W - 2 * M), background: 'var(--ink)' });
   const facts = abs('mono', r, T('endFacts'), { left: lx, top: uy + ufs * 1.08 + 28, fontSize: pv(22, 24), color: 'var(--ink)', lineHeight: 1.7 });
-  // 二维码
+  // 二维码（noQr 模式下替换为书脊线稿画板，规避抖音外链/二维码限流）
   const qs = pv(470, 440), qx = pv(W - M - 470, (W - 440) / 2), qy = pv(250, uy + 270);
-  const qb = abs('qrbox', r, '', { left: qx, top: qy, width: qs, height: qs });
-  const qi = el('img', '', qb); qi.src = 'assets/img/qr_library.png'; css(qi, { left: qs * .09, top: qs * .09, width: qs * .82, height: qs * .82 });
-  const qcap = abs('mono', r, C.copy.scan, { left: qx, top: qy + qs + 16, fontSize: pv(19, 22), color: 'var(--ink)' });
-  const qfig = abs('fig', r, 'FIG.09 二维码 / SCAN', { left: qx, top: qy - pv(30, 34), fontSize: pv(15, 18) });
+  let qb, qcap, qfig;
+  if (NO_QR) {
+    const qh = Math.round(qs * 2 / 3);
+    qb = abs('board', r, '', { left: qx, top: qy, width: qs, height: qh, background: 'var(--paper)' });
+    qb.innerHTML = `<svg viewBox="0 0 240 160" width="${qs}" height="${qh}" fill="none" stroke="#161513" stroke-opacity=".68" style="position:absolute;left:0;top:0">${ART.library}</svg>`;
+    qb.querySelectorAll('svg *').forEach(e => e.setAttribute('vector-effect', 'non-scaling-stroke'));
+    qcap = abs('mono', r, C.copy.scan, { left: qx, top: qy + qh + 22, fontSize: pv(19, 24), color: 'var(--orange-text)', fontWeight: 600 });
+    qfig = abs('fig', r, 'FIG.09 入口 / ACCESS', { left: qx, top: qy - pv(30, 34), fontSize: pv(15, 18) });
+  } else {
+    qb = abs('qrbox', r, '', { left: qx, top: qy, width: qs, height: qs });
+    const qi = el('img', '', qb); qi.src = 'assets/img/qr_library.png'; css(qi, { left: qs * .09, top: qs * .09, width: qs * .82, height: qs * .82 });
+    qcap = abs('mono', r, C.copy.scan, { left: qx, top: qy + qs + 16, fontSize: pv(19, 22), color: 'var(--ink)' });
+    qfig = abs('fig', r, 'FIG.09 二维码 / SCAN', { left: qx, top: qy - pv(30, 34), fontSize: pv(15, 18) });
+  }
   // 页脚：免责 + 音乐署名
   const fy = pv(BOTY + 22, qy + qs + 76);
   const foot = abs('mono', r, C.footer, { left: lx, top: fy, fontSize: pv(17, 20), color: 'var(--ink)' });
@@ -659,7 +694,7 @@ if (C.features) {
 }
 
 // ---------- 骨架每帧更新 ----------
-function chromeAt(t) {
+function chromeAt(t, outT) {
   // 前三小节（群聊）不出品牌字，左上角写时间；第 3 小节品牌出场
   reveal(CH.logo, t, Q(3, 0), .9);
   htm(CH.time, '周三 · 晚上');
@@ -669,24 +704,27 @@ function chromeAt(t) {
   htm(CH.sec, lab[1]); htm(CH.fig, lab[2]);
   const lp = lab[0] <= 0 ? 1 : eOut(prog(t, lab[0], lab[0] + .3));
   CH.sec.style.opacity = lp; CH.fig.style.opacity = lp;
-  CH.prog.style.transform = `scaleX(${clamp(t / (DUR - .3))})`;
+  CH.prog.style.transform = `scaleX(${clamp(outT / (OUT_DUR - .3))})`;
 }
 
 // ---------- 渲染一帧 ----------
-function renderAt(t) {
-  t = clamp(t, 0, DUR - 1e-4);
+function renderAt(outT) {
+  outT = clamp(outT, 0, OUT_DUR - 1e-4);
+  const t = clamp(mapPaceTime(outT), 0, DUR - 1e-4);
   for (const s of scenes) {
     const on = t >= s.t0 && t < s.t1;
     show(s.root, on);
     if (!on) continue;
-    s.root.style.transform = s.still ? 'none' : `scale(${1 + .012 * prog(t, s.t0, s.t1)})`;   // 每个镜头都有一点点推近
+    // 关闭全场景 1.2% 微缩放：避免中文排版与 1px 网格在亚像素重采样时出现字幕抖动
+    s.root.style.transform = 'none';
     s.update(t);
   }
-  chromeAt(t);
-  return t;
+  chromeAt(t, outT);
+  return outT;
 }
 window.renderAt = renderAt;
 window.HK_Q = Q;
+window.HK_OUT_DUR = OUT_DUR;
 
 // ---------- 启动 ----------
 async function ready() {
@@ -704,7 +742,7 @@ ready();
 if (!OFFLINE) {
   const audio = document.getElementById('music'); audio.src = C.audio;
   const seek = document.getElementById('seek'), clock = document.getElementById('clock'), cover = document.getElementById('cover');
-  seek.max = DUR;
+  seek.max = OUT_DUR;
   const fit = () => { stage.style.transform = `scale(${Math.min(innerWidth / W, (innerHeight - 44) / H)})`; };
   addEventListener('resize', fit); fit();
   const toggle = () => { cover.style.display = 'none'; audio.paused ? audio.play() : audio.pause(); };
