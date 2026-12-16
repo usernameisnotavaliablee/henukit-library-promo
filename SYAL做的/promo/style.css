@@ -1,0 +1,142 @@
+/* HENU Kit 资料库宣传片 v3 · 按 henukit 设计规范（纸面 #F2F0EA、网格、直角、等宽小标签、橙色只做点缀）
+   只打包拉丁字体；中文字体只写名称，由播放/渲染的机器自己提供 */
+@font-face { font-family: 'Space Grotesk'; src: url(assets/fonts/SpaceGrotesk.ttf); font-weight: 300 700; }
+@font-face { font-family: 'IBM Plex Mono'; src: url(assets/fonts/IBMPlexMono-Regular.ttf); font-weight: 400; }
+@font-face { font-family: 'IBM Plex Mono'; src: url(assets/fonts/IBMPlexMono-Medium.ttf); font-weight: 500; }
+
+:root {
+  --cjk: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "Hiragino Sans GB", sans-serif;
+  --disp: "Space Grotesk", var(--cjk);
+  --sans: "Space Grotesk", var(--cjk);
+  --mono: "IBM Plex Mono", var(--cjk);
+  --paper: #F2F0EA;
+  --raised: #FFFFFF;
+  --ink: #161513;
+  --muted: #6B6A66;
+  --line: rgba(22, 21, 19, .14);
+  --line2: rgba(22, 21, 19, .22);
+  --orange: #FF4D00;
+  --orange-text: #BB3800;
+  --orange-soft: #FFE9DE;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #0d0c0b; overflow: hidden; }
+#viewport { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; flex: none; transform-origin: 50% 50%;
+  font-family: var(--sans); color: var(--ink); background: var(--paper);
+  font-synthesis: none; -webkit-font-smoothing: antialiased; }
+body.offline #stage { transform: none !important; }
+body.offline #viewport { display: block; }
+
+.layer { position: absolute; inset: 0; }
+.scene { position: absolute; inset: 0; display: none; transform-origin: 50% 50%; }
+.abs { position: absolute; }
+
+/* 背景网格（72px，和官网一致） */
+#grid { background-color: var(--paper);
+  background-image: linear-gradient(rgba(22,21,19,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(22,21,19,.055) 1px, transparent 1px);
+  background-size: 72px 72px; background-position: -1px -1px; }
+
+/* ---------- 文字 ---------- */
+.h1 { font-family: var(--disp); font-weight: 700; letter-spacing: -.025em; line-height: 1.12; white-space: nowrap; color: var(--ink);
+  font-synthesis: weight; }          /* 标题允许伪粗体：本机有粗体中文字体时会自动用真粗体 */
+.h2 { font-family: var(--sans); font-weight: 700; letter-spacing: -.01em; line-height: 1.3; white-space: nowrap; color: var(--ink); font-synthesis: weight; }
+.body { font-family: var(--sans); font-weight: 400; line-height: 1.55; white-space: nowrap; color: var(--muted); }
+.num { font-family: "Space Grotesk"; font-weight: 700; letter-spacing: -.045em; line-height: .86; white-space: nowrap; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-weight: 400; letter-spacing: .02em; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.idx { font-family: var(--mono); font-weight: 400; letter-spacing: .3em; white-space: nowrap; color: var(--muted); }
+.idx b, .hot { color: var(--orange-text); font-weight: 400; }
+.rule { position: absolute; height: 2px; background: var(--orange); transform-origin: left center; }
+.hair { position: absolute; height: 1px; background: var(--line); transform-origin: left center; }
+
+/* 遮罩逐行出现 */
+.ln { position: absolute; overflow: hidden; padding: .04em 0 .1em; }
+.ln > span { display: inline-block; will-change: transform; }
+
+/* 品牌字 henukit° */
+.logo { font-family: "Space Grotesk"; font-weight: 700; letter-spacing: -.025em; white-space: nowrap; color: var(--ink); }
+.logo i { font-style: normal; color: var(--orange); }
+
+/* ---------- 版面骨架（顶栏 / 底栏） ---------- */
+#chrome .bar { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); transform-origin: left; }
+#chrome .plus { position: absolute; width: 18px; height: 18px; }
+#chrome .plus::before, #chrome .plus::after { content: ''; position: absolute; background: var(--ink); opacity: .6; }
+#chrome .plus::before { left: 8px; top: 0; width: 1.5px; height: 18px; }
+#chrome .plus::after { top: 8px; left: 0; height: 1.5px; width: 18px; }
+#prog { position: absolute; height: 2px; background: var(--orange); transform-origin: left; }
+
+/* ---------- 01 群聊 ---------- */
+.chat { position: absolute; background: var(--raised); border: 1px solid var(--line2); }
+.chat .top { position: absolute; left: 0; right: 0; top: 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+.msg { position: absolute; left: 0; display: flex; align-items: flex-start; gap: 18px; }
+.msg .av { flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line2); font-family: "IBM Plex Mono"; color: var(--muted); background: var(--paper); }
+.msg .bb { border: 1px solid var(--line2); background: var(--paper); color: var(--ink); font-family: var(--sans); white-space: nowrap; line-height: 1.35; }
+.msg .tm { font-family: "IBM Plex Mono"; color: var(--muted); opacity: .8; align-self: center; }
+
+/* ---------- 卡片（官网资料卡样式） ---------- */
+.card { position: absolute; border: 1px solid rgba(22,21,19,.2); background: var(--paper); overflow: hidden; }
+.card .cover { position: absolute; left: 0; right: 0; top: 0; border-left: 10px solid var(--spine, #2c4a6e2e); background: var(--stock, #f2f5f8);
+  display: flex; justify-content: flex-end; align-items: flex-end; font-family: var(--disp); font-weight: 700; color: rgba(22,21,19,.16); letter-spacing: .1em; font-synthesis: weight; }
+.card .bodyc { position: absolute; left: 0; right: 0; bottom: 0; }
+.card .ty { font-family: var(--mono); color: var(--orange-text); letter-spacing: .12em; }
+.card .tt { font-family: var(--sans); font-weight: 700; color: var(--ink); line-height: 1.3; white-space: normal; font-synthesis: weight; }
+.card .mt { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--line); font-family: var(--mono); color: var(--muted); display: flex; justify-content: space-between; }
+
+/* ---------- 浏览器示意 ---------- */
+.win { position: absolute; background: var(--paper); border: 1.5px solid var(--ink); overflow: hidden; }
+.win .tb { position: absolute; left: 0; right: 0; top: 0; border-bottom: 1px solid var(--line2); background: var(--raised); }
+.win .dots i { display: inline-block; width: 12px; height: 12px; border: 1px solid rgba(22,21,19,.45); margin-right: 8px; }
+.win .url { position: absolute; border: 1px solid var(--line2); background: var(--paper); font-family: "IBM Plex Mono"; color: var(--ink); display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.caret { display: inline-block; width: 2px; background: var(--orange); margin-left: 3px; vertical-align: middle; }
+.field { position: absolute; border-bottom: 1px solid rgba(22,21,19,.35); font-family: var(--mono); color: var(--ink); white-space: nowrap; display: flex; align-items: center; }
+.chip { position: absolute; border: 1px solid var(--line2); font-family: var(--mono); color: var(--muted); display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.subj { position: absolute; font-family: var(--sans); color: var(--muted); white-space: nowrap; display: flex; align-items: center; }
+.subj.on { color: var(--ink); font-weight: 700; font-synthesis: weight; }
+.row { position: absolute; border: 1px solid rgba(22,21,19,.2); background: var(--paper); display: flex; align-items: center; justify-content: space-between; white-space: nowrap; }
+.row .rn { font-family: var(--sans); color: var(--ink); }
+.btn { font-family: var(--mono); background: var(--ink); color: var(--paper); border: 1px solid var(--ink); display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.btn.hot2 { background: var(--orange); border-color: var(--orange); color: var(--ink); }
+.dl { position: absolute; background: var(--ink); color: var(--paper); font-family: var(--mono); display: flex; align-items: center; justify-content: space-between; white-space: nowrap; }
+.cursor { position: absolute; width: 34px; height: 46px; }
+
+/* 步骤列表 */
+.step { position: absolute; display: flex; align-items: baseline; white-space: nowrap; }
+.step .sn { font-family: "IBM Plex Mono"; color: var(--muted); letter-spacing: .1em; }
+.step .st { font-family: var(--sans); color: var(--muted); }
+.step.on .sn { color: var(--orange-text); }
+.step.on .st { color: var(--ink); font-weight: 700; font-synthesis: weight; }
+
+/* 科目格子 / 文件索引 */
+.cell { position: absolute; border-top: 1px solid var(--line2); white-space: nowrap; overflow: hidden; }
+.cell .ci { font-family: "IBM Plex Mono"; color: var(--orange-text); letter-spacing: .06em; }
+.cell .cn { font-family: var(--sans); color: var(--ink); }
+.frow { position: absolute; left: 0; right: 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; white-space: nowrap; }
+.frow .fx { font-family: "IBM Plex Mono"; color: var(--muted); flex: none; }
+.frow .fs { font-family: var(--sans); color: var(--muted); flex: none; overflow: hidden; }
+.frow .fn { font-family: var(--sans); color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+
+/* 划掉 */
+.strike { position: absolute; white-space: nowrap; }
+.strike .sl { position: absolute; left: -4%; width: 108%; height: 4px; background: var(--orange); transform-origin: left; }
+
+/* 目录树 */
+.tree { position: absolute; font-family: var(--mono); color: var(--ink); white-space: pre; }
+.tree .tr { position: absolute; left: 0; white-space: pre; }
+.tree .tc { color: var(--muted); }
+
+/* 线稿板（240×160） */
+.board { position: absolute; border: 1px solid var(--line2); background: var(--paper); }
+.board svg { position: absolute; }
+.fig { font-family: "IBM Plex Mono"; color: var(--muted); letter-spacing: .08em; white-space: nowrap; position: absolute; }
+
+/* 结尾 */
+.qrbox { position: absolute; background: #fff; border: 1px solid var(--ink); }
+.qrbox img { position: absolute; image-rendering: pixelated; }
+
+/* ---------- 预览播放器 ---------- */
+#ui { position: fixed; left: 0; right: 0; bottom: 0; height: 44px; display: flex; gap: 12px; align-items: center; padding: 0 12px; background: #111; color: #ddd; font: 13px monospace; z-index: 9; }
+#ui input { flex: 1; }
+#cover { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font: 600 28px sans-serif; background: rgba(0,0,0,.5); cursor: pointer; z-index: 10; }
+body.offline #ui, body.offline #cover { display: none; }
